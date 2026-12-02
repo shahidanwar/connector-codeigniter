@@ -4,14 +4,13 @@ Connects a CodeIgniter 4 application (4.5+) to the LivingWeb core: embeds the as
 
 ## Install
 
-With Composer: download `servidge-connector-codeigniter.zip` from your site's **Install** page in the LivingWeb portal, put it as it is (don't unzip it) in a `packages` folder in your app's root, then:
+With Composer:
 
 ```bash
-composer config repositories.servidge artifact ./packages
 composer require servidge/connector-codeigniter
 ```
 
-Once the package is on Packagist, the first command isn't needed.
+If the server can't reach Packagist, download `servidge-connector-codeigniter.zip` from your site's **Install** page in the LivingWeb portal, put it as it is (don't unzip it) in a `packages` folder in your app's root, and run `composer config repositories.servidge artifact ./packages` before `composer require`.
 
 Without Composer, add the namespace to `app/Config/Autoload.php`:
 

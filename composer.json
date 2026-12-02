@@ -1,0 +1,19 @@
+{
+    "name": "servidge/connector-codeigniter",
+    "description": "Connects a CodeIgniter 4 application to the LivingWeb core: embeds the assistant widget and syncs public content to the index.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-curl": "*",
+        "ext-mbstring": "*",
+        "codeigniter4/framework": "^4.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "LivingWeb\\CodeIgniter\\": "src/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

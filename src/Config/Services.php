@@ -10,20 +10,19 @@ use LivingWeb\CodeIgniter\Http\RequestSigner;
 use LivingWeb\CodeIgniter\Syncer;
 
 /**
- * Discovered by CodeIgniter's service locator, so `service('livingwebClient')`
- * and `service('livingwebSyncer')` work anywhere once the namespace is
- * autoloaded.
+ * Discovered by CodeIgniter's service locator, so `service('servidgeClient')`
+ * and `service('servidgeSyncer')` work anywhere once the namespace is
+ * autoloaded. The 1.0 names `livingwebClient` and `livingwebSyncer` still work.
  */
 class Services extends BaseService
 {
-    public static function livingwebClient(bool $getShared = true): CoreClient
+    public static function servidgeClient(bool $getShared = true): CoreClient
     {
         if ($getShared) {
-            return static::getSharedInstance('livingwebClient');
+            return static::getSharedInstance('servidgeClient');
         }
 
-        /** @var LivingWeb $config */
-        $config = config('LivingWeb');
+        $config = Servidge::current();
 
         return new CoreClient(
             \Config\Services::curlrequest(['timeout' => $config->timeout, 'http_errors' => false], null, null, false),
@@ -32,15 +31,26 @@ class Services extends BaseService
         );
     }
 
-    public static function livingwebSyncer(bool $getShared = true): Syncer
+    public static function servidgeSyncer(bool $getShared = true): Syncer
     {
         if ($getShared) {
-            return static::getSharedInstance('livingwebSyncer');
+            return static::getSharedInstance('servidgeSyncer');
         }
 
-        /** @var LivingWeb $config */
-        $config = config('LivingWeb');
+        $config = Servidge::current();
 
-        return new Syncer(static::livingwebClient(), $config->siteId, $config->indexable);
+        return new Syncer(static::servidgeClient(), $config->siteId, $config->indexable);
+    }
+
+    /** @deprecated 1.1 Use servidgeClient. */
+    public static function livingwebClient(bool $getShared = true): CoreClient
+    {
+        return static::servidgeClient($getShared);
+    }
+
+    /** @deprecated 1.1 Use servidgeSyncer. */
+    public static function livingwebSyncer(bool $getShared = true): Syncer
+    {
+        return static::servidgeSyncer($getShared);
     }
 }

@@ -1,6 +1,6 @@
 # CodeIgniter 4 connector (`servidge/connector-codeigniter`)
 
-Connects a CodeIgniter 4 application (4.5+) to the LivingWeb core: embeds the assistant widget and keeps the application's **public** content in the index. Same job and same two public endpoints as the Laravel package; private data is never indexed and will be served through signed tool calls later (docs/decisions/0002).
+Connects a CodeIgniter 4 application (4.5+) to the Servidge core: embeds the assistant widget and keeps the application's **public** content in the index. Same job and same two public endpoints as the Laravel package; private data is never indexed and will be served through signed tool calls later (docs/decisions/0002).
 
 ## Install
 
@@ -10,7 +10,7 @@ With Composer:
 composer require servidge/connector-codeigniter
 ```
 
-If the server can't reach Packagist, download `servidge-connector-codeigniter.zip` from your site's **Install** page in the LivingWeb portal, put it as it is (don't unzip it) in a `packages` folder in your app's root, and run `composer config repositories.servidge artifact ./packages` before `composer require`.
+If the server can't reach Packagist, download `servidge-connector-codeigniter.zip` from your site's **Install** page in the Servidge portal, put it as it is (don't unzip it) in a `packages` folder in your app's root, and run `composer config repositories.servidge artifact ./packages` before `composer require`.
 
 Without Composer, add the namespace to `app/Config/Autoload.php`:
 
@@ -21,46 +21,48 @@ public $psr4 = [
 ];
 ```
 
-CodeIgniter discovers the rest (the `livingweb:sync` command, the `livingwebClient`/`livingwebSyncer` services and the `livingweb` helper) from the namespace.
+CodeIgniter discovers the rest (the `servidge:sync` command, the `servidgeClient`/`servidgeSyncer` services and the `servidge` helper) from the namespace.
 
 `.env`:
 
 ```
-livingweb.baseUrl     = 'https://api.livingweb.example'
-livingweb.keyId       = 'lw_k_...'   # connector key, from the portal's API keys page
-livingweb.secret      = 'lw_s_...'   # shown once when the key is created
-livingweb.siteId      = '01HX...'    # from the portal's Sites page
-livingweb.widgetKeyId = 'lw_k_...'   # widget key, same page
+servidge.baseUrl      = 'https://servidge.com/livingweb'
+servidge.keyId        = 'lw_k_...'   # connector key, from the portal's API keys page
+servidge.secret       = 'lw_s_...'   # shown once when the key is created
+servidge.siteId       = '01HX...'    # from the portal's Sites page
+servidge.widgetKeyId  = 'lw_k_...'   # widget key, same page
 ```
 
 Check the connection:
 
 ```bash
-php spark livingweb:sync --check
+php spark servidge:sync --check
 ```
+
+**Upgrading from 1.0.** The 1.0 names keep working: `livingweb.*` values in `.env` fill any setting with no `servidge.*` value, an existing `app/Config/LivingWeb.php` is used when there is no `app/Config/Servidge.php`, and `livingweb_widget()`, `livingweb:sync`, `livingweb:tools:register`, `registerLivingWebEvents()` and the `livingwebClient`/`livingwebSyncer` services still work.
 
 ## Embed the widget
 
 In your layout, before `</body>`:
 
 ```php
-<?php helper('livingweb'); ?>
-<?= livingweb_widget(['title' => 'Ask us']) ?>
+<?php helper('servidge'); ?>
+<?= servidge_widget(['title' => 'Ask us']) ?>
 ```
 
 It prints one async script tag and nothing else; with no widget key configured it prints nothing, so a misconfigured deploy is just a normal site. Extra entries become `data-livingweb-*` attributes (`title`, `placeholder`, `position`); the locale defaults to the request's.
 
 ## Index your content
 
-Create `app/Config/LivingWeb.php` extending the package config and map each model to a mapper:
+Create `app/Config/Servidge.php` extending the package config and map each model to a mapper:
 
 ```php
 namespace Config;
 
-class LivingWeb extends \LivingWeb\CodeIgniter\Config\LivingWeb
+class Servidge extends \LivingWeb\CodeIgniter\Config\Servidge
 {
     public array $indexable = [
-        \App\Models\PageModel::class => \App\LivingWeb\PageMapper::class,
+        \App\Models\PageModel::class => \App\Servidge\PageMapper::class,
     ];
 }
 ```
@@ -68,7 +70,7 @@ class LivingWeb extends \LivingWeb\CodeIgniter\Config\LivingWeb
 A mapper yields the records, names them and decides what is public. Return `null` for anything that must not be indexed and it is removed from the index.
 
 ```php
-namespace App\LivingWeb;
+namespace App\Servidge;
 
 use App\Models\PageModel;
 use LivingWeb\CodeIgniter\Contracts\DocumentMapper;
@@ -122,12 +124,12 @@ class PageModel extends Model
 }
 ```
 
-It registers `afterInsert`, `afterUpdate` and `afterDelete` callbacks that re-read the record and push it, or remove it when it is gone or soft-deleted. A failed push is logged (`log_message('warning', …)`) and never breaks the save. If the model has its own `initialize()`, call `$this->registerLivingWebEvents()` from it. Updates made with a `where()` instead of ids cannot be attributed to records; the reconciliation catches those. Set `livingweb.observe = false` to rely on the reconciliation alone.
+It registers `afterInsert`, `afterUpdate` and `afterDelete` callbacks that re-read the record and push it, or remove it when it is gone or soft-deleted. A failed push is logged (`log_message('warning', …)`) and never breaks the save. If the model has its own `initialize()`, call `$this->registerServidgeEvents()` from it. Updates made with a `where()` instead of ids cannot be attributed to records; the reconciliation catches those. Set `servidge.observe = false` to rely on the reconciliation alone.
 
 ### Reconcile on a schedule
 
 ```bash
-php spark livingweb:sync
+php spark servidge:sync
 ```
 
 Walks every mapped model in batches of 100 upserts / 500 deletes and reports totals. Run it hourly from cron (or CodeIgniter's task scheduler).
@@ -136,15 +138,15 @@ Walks every mapped model in batches of 100 upserts / 500 deletes and reports tot
 
 Specified in `packages/connector-contract/schema/identity.md` and `tools.md`.
 
-**Identity.** Point `Config\LivingWeb::$identityResolver` at a callable returning `[subject, ['email' => …, 'name' => …]]` for the signed-in user (or null); `livingweb_widget()` then mints an identity token with your connector secret and puts it on the script tag. Or mint one yourself: `livingweb_identity_token($user->id, ['name' => $user->name])` and pass it as `['identity' => $token]`. After a client-side login, `LivingWeb.identify(token)`.
+**Identity.** Point `Config\Servidge::$identityResolver` at a callable returning `[subject, ['email' => …, 'name' => …]]` for the signed-in user (or null); `servidge_widget()` then mints an identity token with your connector secret and puts it on the script tag. Or mint one yourself: `servidge_identity_token($user->id, ['name' => $user->name])` and pass it as `['identity' => $token]`. After a client-side login, `LivingWeb.identify(token)`.
 
-**Tools.** List them in `Config\LivingWeb::$tools` and register on deploy with `php spark livingweb:tools:register` (`--list` shows what the core has). Each tool is a route protected by the `VerifyToolRequest` filter, which checks the core's signature and nonce and leaves the parsed call in `VerifyToolRequest::$call`:
+**Tools.** List them in `Config\Servidge::$tools` and register on deploy with `php spark servidge:tools:register` (`--list` shows what the core has). Each tool is a route protected by the `VerifyToolRequest` filter, which checks the core's signature and nonce and leaves the parsed call in `VerifyToolRequest::$call`:
 
 ```php
 // app/Config/Filters.php
 public array $aliases = ['livingweb-tools' => \LivingWeb\CodeIgniter\Filters\VerifyToolRequest::class, /* … */];
 // app/Config/Routes.php
-$routes->post('livingweb/tools/order_lookup', 'Tools::orderLookup', ['filter' => 'livingweb-tools']);
+$routes->post('servidge/tools/order_lookup', 'Tools::orderLookup', ['filter' => 'servidge-tools']);
 
 // app/Controllers/Tools.php
 public function orderLookup()

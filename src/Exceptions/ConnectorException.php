@@ -23,7 +23,7 @@ class ConnectorException extends RuntimeException
             }
         }
 
-        $e = new self(sprintf('LivingWeb core answered %d: %s', $status, is_string($reason) ? $reason : json_encode($reason)), $status);
+        $e = new self(sprintf('Servidge core answered %d: %s', $status, is_string($reason) ? $reason : json_encode($reason)), $status);
         $e->details = $json;
 
         return $e;
@@ -31,6 +31,6 @@ class ConnectorException extends RuntimeException
 
     public static function misconfigured(string $what): self
     {
-        return new self("LivingWeb connector is not configured: {$what}. See Config\\LivingWeb.");
+        return new self("Servidge connector is not configured: {$what}. See Config\\Servidge.");
     }
 }

@@ -7,21 +7,21 @@ namespace LivingWeb\CodeIgniter\Filters;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
-use LivingWeb\CodeIgniter\Config\LivingWeb;
+use LivingWeb\CodeIgniter\Config\Servidge;
 use LivingWeb\CodeIgniter\Http\RequestSigner;
 use LivingWeb\CodeIgniter\Tools\ToolCall;
 use LivingWeb\CodeIgniter\Tools\ToolResult;
 
 /**
  * Protects tool endpoints: the request must carry a valid signature from
- * the LivingWeb core made with this application's connector key
+ * the Servidge core made with this application's connector key
  * (signing.md), within the clock skew, with a nonce not seen before.
  * On success the parsed call is in the shared `livingweb_call` service.
  *
  *   // app/Config/Filters.php
- *   public array $aliases = ['livingweb-tools' => \LivingWeb\CodeIgniter\Filters\VerifyToolRequest::class];
+ *   public array $aliases = ['servidge-tools' => \LivingWeb\CodeIgniter\Filters\VerifyToolRequest::class];
  *   // app/Config/Routes.php
- *   $routes->post('livingweb/tools/order_lookup', 'Tools::orderLookup', ['filter' => 'livingweb-tools']);
+ *   $routes->post('servidge/tools/order_lookup', 'Tools::orderLookup', ['filter' => 'servidge-tools']);
  */
 class VerifyToolRequest implements FilterInterface
 {
@@ -32,8 +32,7 @@ class VerifyToolRequest implements FilterInterface
 
     public function before(RequestInterface $request, $arguments = null)
     {
-        /** @var LivingWeb $config */
-        $config = config('LivingWeb');
+        $config = Servidge::current();
         $signer = new RequestSigner($config->keyId, $config->secret);
 
         $keyId = (string) $request->getHeaderLine('X-LivingWeb-Key-Id');

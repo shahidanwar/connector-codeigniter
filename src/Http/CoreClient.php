@@ -69,7 +69,7 @@ final class CoreClient
         try {
             $response = $this->http->request($method, $this->baseUrl.$path, $options);
         } catch (Throwable $e) {
-            throw new ConnectorException('LivingWeb core unreachable: '.$e->getMessage(), 0, $e);
+            throw new ConnectorException('Servidge core unreachable: '.$e->getMessage(), 0, $e);
         }
 
         $status = $response->getStatusCode();

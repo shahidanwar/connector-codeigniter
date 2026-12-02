@@ -6,33 +6,32 @@ namespace LivingWeb\CodeIgniter\Commands;
 
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
-use LivingWeb\CodeIgniter\Config\LivingWeb;
+use LivingWeb\CodeIgniter\Config\Servidge;
 use LivingWeb\CodeIgniter\Exceptions\ConnectorException;
 
 /**
- * php spark livingweb:tools:register [--list]
+ * php spark servidge:tools:register [--list]
  *
- * Sends the tool definitions from Config\LivingWeb::$tools to the core,
+ * Sends the tool definitions from Config\Servidge::$tools to the core,
  * replacing the ones this connector key registered before.
  */
 class RegisterTools extends BaseCommand
 {
-    protected $group = 'LivingWeb';
+    protected $group = 'Servidge';
 
-    protected $name = 'livingweb:tools:register';
+    protected $name = 'servidge:tools:register';
 
-    protected $description = 'Register this application\'s LivingWeb tools with the core';
+    protected $description = 'Register this application\'s Servidge tools with the core';
 
-    protected $usage = 'livingweb:tools:register [--list]';
+    protected $usage = 'servidge:tools:register [--list]';
 
     protected $options = ['--list' => 'Show the tools the core has, without changing anything'];
 
     /** @param array<int|string, mixed> $params */
     public function run(array $params): int
     {
-        /** @var LivingWeb $config */
-        $config = config('LivingWeb');
-        $client = service('livingwebClient');
+        $config = Servidge::current();
+        $client = service('servidgeClient');
 
         try {
             if (CLI::getOption('list') !== null) {
